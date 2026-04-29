@@ -32,13 +32,19 @@ const Login = () => {
     setSuccessMsg('');
     try {
       const response = await authService.login(data);
+      console.log('Login API Response:', response);
+      
       const { token, ...user } = response.data;
       
       login(user, token);
+      console.log('Stored User in Context:', user);
+      console.log('Detected Role:', user.role);
       
       if (user.role === 'admin') {
+        console.log('Redirecting to: /admin/dashboard');
         navigate('/admin/dashboard', { replace: true });
       } else {
+        console.log('Redirecting to: /dashboard');
         navigate('/dashboard', { replace: true });
       }
     } catch (err) {

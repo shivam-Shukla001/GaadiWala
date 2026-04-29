@@ -13,7 +13,10 @@ const seedAdmin = async () => {
     const existingAdmin = await User.findOne({ email: adminEmail });
 
     if (existingAdmin) {
-      console.log('Admin user already exists!');
+      console.log('Admin user already exists! Ensuring role is set to admin.');
+      existingAdmin.role = 'admin';
+      await existingAdmin.save();
+      console.log('Role updated to admin successfully!');
       process.exit(0);
     }
 
