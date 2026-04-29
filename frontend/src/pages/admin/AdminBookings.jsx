@@ -23,9 +23,11 @@ const AdminBookings = () => {
       else if (activeTab === 'ambulance') endpoint = '/admin/ambulance-requests';
 
       const response = await api.get(endpoint);
-      setData(response.data.data);
+      const data = response.data.data || response.data || [];
+      setData(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError(`Failed to load ${activeTab} bookings.`);
+      console.error(`Fetch ${activeTab} Bookings Error:`, err.response?.data || err.message);
+      setError(`Failed to load ${activeTab} bookings. Please try again.`);
     } finally {
       setLoading(false);
     }
@@ -86,14 +88,14 @@ const AdminBookings = () => {
                 {data.map((item) => (
                   <tr key={item._id} className="hover:bg-zinc-50 transition-colors">
                     <td className="px-6 py-4 whitespace-nowrap">
-                      <div className="text-sm font-bold text-zinc-900">{item.user?.name || 'Unknown'}</div>
-                      <div className="text-xs text-zinc-500">{item.user?.email}</div>
+                      <div className="text-sm font-bold text-zinc-900">{item.customer?.name || item.user?.name || 'Unknown'}</div>
+                      <div className="text-xs text-zinc-500">{item.customer?.email || item.user?.email || 'N/A'}</div>
                     </td>
                     <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-900">
                       {activeTab === 'standard' && (
                         <div>
                           <span className="font-bold">{item.vehicle?.brand} {item.vehicle?.model}</span>
-                          <div className="text-xs text-zinc-500">₹{item.fare}</div>
+                          <div className="text-xs text-zinc-500">₹{item.total_fare || item.fare}</div>
                         </div>
                       )}
                       {activeTab === 'mass' && (

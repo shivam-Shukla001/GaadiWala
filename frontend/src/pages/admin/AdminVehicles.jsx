@@ -16,9 +16,11 @@ const AdminVehicles = () => {
   const fetchVehicles = async () => {
     try {
       const response = await api.get('/admin/vehicles');
-      setVehicles(response.data.data);
+      const data = response.data.data || response.data || [];
+      setVehicles(Array.isArray(data) ? data : []);
     } catch (err) {
-      setError('Failed to load vehicles.');
+      console.error('Fetch Vehicles Error:', err.response?.data || err.message);
+      setError(err.response?.data?.message || 'Failed to load vehicles.');
     } finally {
       setLoading(false);
     }
@@ -100,7 +102,7 @@ const AdminVehicles = () => {
                     ₹{vehicle.pricePerKm}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-sm text-zinc-500">
-                    {vehicle.provider?.name || 'Admin'}
+                    {vehicle.owner?.name || 'Admin'}
                   </td>
                   <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium">
                     <Link to={`/vehicles/${vehicle._id}/edit`} className="text-blue-600 hover:text-blue-900 mr-4">

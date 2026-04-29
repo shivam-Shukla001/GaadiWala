@@ -53,7 +53,7 @@ router.get('/users', async (req, res) => {
 // @route   GET /api/admin/vehicles
 router.get('/vehicles', async (req, res) => {
   try {
-    const vehicles = await Vehicle.find().populate('provider', 'name email').sort('-createdAt');
+    const vehicles = await Vehicle.find().populate('owner', 'name email').sort('-createdAt');
     res.status(200).json({ success: true, count: vehicles.length, data: vehicles });
   } catch (error) {
     console.error('Admin Vehicles Error:', error);
@@ -65,8 +65,8 @@ router.get('/vehicles', async (req, res) => {
 // @route   POST /api/admin/vehicles
 router.post('/vehicles', async (req, res) => {
   try {
-    // Force provider to be admin if not specified
-    const vehicleData = { ...req.body, provider: req.user._id };
+    // Force owner to be admin if not specified
+    const vehicleData = { ...req.body, owner: req.user._id };
     const vehicle = await Vehicle.create(vehicleData);
     res.status(201).json({ success: true, data: vehicle });
   } catch (error) {
@@ -96,7 +96,7 @@ router.delete('/vehicles/:id', async (req, res) => {
 router.get('/bookings', async (req, res) => {
   try {
     const bookings = await Booking.find()
-      .populate('user', 'name email')
+      .populate('customer', 'name email')
       .populate('vehicle', 'brand model type')
       .sort('-createdAt');
     res.status(200).json({ success: true, count: bookings.length, data: bookings });
@@ -139,9 +139,11 @@ router.get('/ambulance-requests', async (req, res) => {
 router.get('/payments', async (req, res) => {
   try {
     // Fetch from all booking sources
-    const stdBookings = await Booking.find({ paymentStatus: { $exists: true } })
-      .populate('user', 'name email')
-      .select('paymentStatus fare paymentMethod createdAt user');
+    // Note: standard booking uses 'status' and 'total_fare', it doesn't have paymentStatus by default.
+    // We'll safely check for total_fare
+    const stdBookings = await Booking.find({ total_fare: { $exists: true } })
+      .populate('customer', 'name email')
+      .select('status total_fare createdAt customer');
       
     const massBookings = await MassBooking.find({ paymentStatus: { $exists: true } })
       .populate('user', 'name email')
@@ -156,11 +158,11 @@ router.get('/payments', async (req, res) => {
       ...stdBookings.map(b => ({
         id: b._id,
         type: 'Standard Booking',
-        amount: b.fare,
-        status: b.paymentStatus,
-        method: b.paymentMethod || 'N/A',
+        amount: b.total_fare,
+        status: b.status, // mapping standard status to payment status for display
+        method: 'N/A',
         date: b.createdAt,
-        user: b.user
+        user: b.customer
       })),
       ...massBookings.map(b => ({
         id: b._id,
